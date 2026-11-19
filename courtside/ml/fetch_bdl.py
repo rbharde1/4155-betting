@@ -2,6 +2,7 @@ import os
 import json
 import time
 from pathlib import Path
+from datetime import datetime, timedelta
 
 import requests
 from dotenv import load_dotenv
@@ -155,18 +156,40 @@ def save_json(data, filename):
 # ==========================================
 
 def main():
-    date = "2026-10-21"
-    print(f"\nFetching NBA games for {date}...")
-    games = get_games_by_date(date)
-    print(f"Found {len(games)} games")
 
-    if not games:
-        print("No games found.")
-        return
+    start_date = datetime.strptime("2026-10-25", "%Y-%m-%d")
+    end_date = datetime.strptime("2026-11-18", "%Y-%m-%d")
 
-    filename = f"nba_games_{date}.json"
-    save_json(games, filename)
-    print("\nNBA game collection completed successfully!")
+    current_date = start_date
+    total_games = 0
+
+    while current_date <= end_date:
+
+        date = current_date.strftime("%Y-%m-%d")
+
+        print(f"\nFetching NBA games for {date}...")
+
+        games = get_games_by_date(date)
+
+        # Only save completed games
+        games = [
+            game for game in games
+            if game.get("status") == "Final"
+        ]
+
+        print(f"Found {len(games)} completed games")
+
+        if games:
+            filename = f"nba_games_{date}.json"
+            save_json(games, filename)
+            total_games += len(games)
+
+        current_date += timedelta(days=1)
+
+        time.sleep(0.5)
+
+    print("\nNBA game collection completed!")
+    print(f"Total completed games fetched: {total_games}")
 
 
 if __name__ == "__main__":

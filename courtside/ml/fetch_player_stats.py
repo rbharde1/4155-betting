@@ -3,6 +3,7 @@ import json
 import time
 import argparse
 from pathlib import Path
+from datetime import datetime, timedelta
 
 import requests
 from dotenv import load_dotenv
@@ -263,33 +264,89 @@ def main():
         help="Fetch player statistics for YYYY-MM-DD"
     )
 
+    parser.add_argument(
+        "--start-date",
+        type=str,
+        help="Start date in YYYY-MM-DD format"
+    )
+
+    parser.add_argument(
+        "--end-date",
+        type=str,
+        help="End date in YYYY-MM-DD format"
+    )
+
     args = parser.parse_args()
 
+    # Date range mode
+    if args.start_date and args.end_date:
+
+        start_date = datetime.strptime(
+            args.start_date, "%Y-%m-%d"
+        )
+
+        end_date = datetime.strptime(
+            args.end_date, "%Y-%m-%d"
+        )
+
+        if end_date < start_date:
+            parser.error("End date must not be before start date.")
+
+        current_date = start_date
+        total_games = 0
+
+        while current_date <= end_date:
+
+            date = current_date.strftime("%Y-%m-%d")
+
+            games_file = RAW_DATA_DIR / f"nba_games_{date}.json"
+
+            output_file = (
+                RAW_DATA_DIR / f"nba_player_stats_{date}.json"
+            )
+
+            if not games_file.exists():
+                print(f"\nNo games file for {date}. Skipping.")
+                current_date += timedelta(days=1)
+                continue
+
+            print(f"\nFetching player statistics for {date}...")
+
+            game_ids = load_game_ids(games_file)
+
+            if game_ids:
+                collect_all_player_stats(game_ids, output_file)
+                total_games += len(game_ids)
+            else:
+                print("No completed games found.")
+
+            current_date += timedelta(days=1)
+
+        print("\n========== DATE RANGE COMPLETE ==========")
+        print(f"Completed games requested: {total_games}")
+        print("=========================================")
+
+        return
+
+    # Single date mode
     if args.date:
 
-        # Daily update mode
         games_file = RAW_DATA_DIR / f"nba_games_{args.date}.json"
 
         output_file = (
-            RAW_DATA_DIR /
-            f"nba_player_stats_{args.date}.json"
+            RAW_DATA_DIR / f"nba_player_stats_{args.date}.json"
         )
 
-        print(
-            f"\nFetching player statistics for {args.date}..."
-        )
+        print(f"\nFetching player statistics for {args.date}...")
 
+    # Historical collection mode
     else:
 
-        # Historical collection mode
         games_file = HISTORICAL_GAMES_FILE
         output_file = HISTORICAL_STATS_FILE
 
-        print(
-            "\nFetching historical NBA player statistics..."
-        )
+        print("\nFetching historical NBA player statistics...")
 
-    # Load completed game IDs
     game_ids = load_game_ids(games_file)
 
     print(f"Total completed games: {len(game_ids)}")
@@ -298,11 +355,7 @@ def main():
         print("No completed games found.")
         return
 
-    # Fetch statistics
-    collect_all_player_stats(
-        game_ids,
-        output_file
-    )
+    collect_all_player_stats(game_ids, output_file)
 
     print("\nPlayer statistics collection completed!")
 

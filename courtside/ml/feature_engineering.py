@@ -26,7 +26,7 @@ def calculate_rolling_avg(df):
         by=["player_id", "date", "game_id"]
     ).copy()
 
-    for stat in ["pts", "reb", "ast", "pr", "pra", "min"]:
+    for stat in ["pts", "reb", "ast", "stl", "pr", "pra", "min"]:
         for window in [5, 10]:
             df[f"{stat}_avg_{window}"] = (
                 df.groupby("player_id")[stat]
@@ -84,7 +84,7 @@ def calculate_season_averages(df):
         df["date"].dt.year - 1
     )
 
-    for stat in ["pts", "reb", "ast", "min"]:
+    for stat in ["pts", "reb", "ast", "stl", "min"]:
         df[f"{stat}_season_avg"] = (
             df.groupby(["player_id", "season"])[stat]
             .transform(

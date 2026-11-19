@@ -34,6 +34,8 @@ def prepare_logistic_data(df, target):
         "reb_avg_10",
         "ast_avg_5",
         "ast_avg_10",
+        "stl_avg_5",
+        "stl_avg_10",
         "min_avg_5",
         "min_avg_10",
         "is_home",
@@ -42,6 +44,7 @@ def prepare_logistic_data(df, target):
         "pts_season_avg",
         "reb_season_avg",
         "ast_season_avg",
+        "stl_season_avg",
         "min_season_avg"
     ]
 
@@ -110,6 +113,9 @@ def prep_training_data(df):
         "ast_avg_10",
         "min_avg_5",
         "min_avg_10",
+        "stl_avg_5",
+        "stl_avg_10",
+        "stl_season_avg",
 
         # Game context
         "is_home",
@@ -271,7 +277,7 @@ def main():
 
     print(f"Total records loaded: {len(df)}")
 
-    for target in ["pts", "pr", "pra"]:
+    for target in ["pts", "pr", "pra", "reb", "ast", "stl"]:
 
         print(f"\n========== {target.upper()} MODEL ==========")
 

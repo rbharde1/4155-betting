@@ -101,6 +101,7 @@ def clean_player_stats(player_stats):
             "pts": stat["pts"],
             "reb": stat["reb"],
             "ast": stat["ast"],
+            "stl": stat["stl"],
             "min": stat["min"]
         }
 

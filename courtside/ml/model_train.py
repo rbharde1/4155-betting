@@ -31,6 +31,9 @@ def prep_training_data(df,target_column):
         "ast_avg_10",
         "min_avg_5",
         "min_avg_10",
+        "stl_avg_5",
+        "stl_avg_10",
+        "stl_season_avg",
 
         # Game context
         "is_home",
@@ -150,7 +153,7 @@ def main():
 
     print(f"Total records loaded: {len(df)}")
 
-    targets = ["pts", "pr", "pra"]
+    targets = ["pts", "pr", "pra", "reb", "ast", "stl"]
 
     for target in targets:
 

@@ -19,7 +19,7 @@ FEATURES_PATH = (
 
 def load_models():
     models = {}
-    for target in ["pts", "pr", "pra"]:
+    for target in ["pts", "pr", "pra", "reb", "ast", "stl"]:
         linear_path = MODELS_DIR / f"{target}_model.pkl"
         logistic_path = MODELS_DIR / f"{target}_logistic_model.pkl"
         models[target] = {
@@ -328,7 +328,7 @@ def generate_prop_line(projection):
 
 def generate_prop_predictions(models, upcoming_features):
     predictions = upcoming_features.copy()
-    for target in ["pts", "pr", "pra"]:
+    for target in ["pts", "pr", "pra", "reb", "ast", "stl"]:
 
         # Load trained models
         linear_bundle = models[target]["linear"]
@@ -427,7 +427,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
         # Calculate rolling averages
         rolling_columns = []
 
-        for stat in ["pts", "reb", "ast", "min"]:
+        for stat in ["pts", "reb", "ast", "stl", "min"]:
 
             for window in [5, 10]:
 
@@ -457,7 +457,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
 
         season_averages = (
             season_df.groupby("player_id")[
-                ["pts", "reb", "ast", "min"]
+                ["pts", "reb", "ast", "stl", "min"]
             ]
             .mean()
             .rename(
@@ -465,6 +465,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
                     "pts": "pts_season_avg",
                     "reb": "reb_season_avg",
                     "ast": "ast_season_avg",
+                    "stl": "stl_season_avg",
                     "min": "min_season_avg"
                 }
             )
@@ -479,7 +480,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
 
         previous_season_averages = (
             previous_season_df.groupby("player_id")[
-                ["pts", "reb", "ast", "min"]
+                ["pts", "reb", "ast", "stl", "min"]
             ]
             .mean()
             .rename(
@@ -487,6 +488,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
                     "pts": "pts_season_avg",
                     "reb": "reb_season_avg",
                     "ast": "ast_season_avg",
+                    "stl": "stl_season_avg",
                     "min": "min_season_avg"
                 }
             )
@@ -524,13 +526,14 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
                     "pts_season_avg",
                     "reb_season_avg",
                     "ast_season_avg",
+                    "stl_season_avg",
                     "min_season_avg",
                     "rest_days",
                     "is_back_to_back"
                 ]
                 + [
                     f"opp_{stat}_allowed_avg_{window}"
-                    for stat in ["pts", "reb", "ast"]
+                    for stat in ["pts", "reb", "ast", "stl", "min"]
                     for window in [5, 10]
                 ]
             )
@@ -579,7 +582,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
 
             latest_season_averages = (
                 previous_df.groupby(["player_id", "season"])[
-                    ["pts", "reb", "ast", "min"]
+                    ["pts", "reb", "ast", "stl", "min"]
                 ]
                 .mean()
                 .reset_index()
@@ -589,7 +592,7 @@ def build_upcoming_player_features(historical_df,upcoming_games,current_rosters)
                 .set_index("player_id")
             )
 
-            for stat in ["pts", "reb", "ast", "min"]:
+            for stat in ["pts", "reb", "ast", "stl", "min"]:
 
                 column = f"{stat}_season_avg"
                 previous_column = f"{column}_previous"
