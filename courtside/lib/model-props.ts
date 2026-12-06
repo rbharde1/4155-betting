@@ -1,6 +1,16 @@
 import type {Game} from './basketball';
-export const modelMarkets = {pts:'Points',pr:'Points + rebounds',pra:'Points + rebounds + assists'} as const;
+export const modelMarkets = {
+ pts:'Points',
+ pr:'Points + rebounds',
+ pra:'Points + rebounds + assists',
+ reb:'Rebounds',
+ ast:'Assists',
+ stl:'Steals',
+} as const;
 export type ModelMarket = keyof typeof modelMarkets;
+export function isModelMarket(value:unknown):value is ModelMarket {
+ return typeof value==='string' && Object.hasOwn(modelMarkets,value);
+}
 export type ModelPrediction = {projection:number;line:number;over:number;under:number};
 export type ModelPlayer = {playerId:number;gameId:number;date:string;teamId:number;opponentId:number;home:boolean;name:string;team:string;markets:Record<ModelMarket,ModelPrediction>};
 // BALLDONTLIE team IDs, independent of ESPN event IDs.

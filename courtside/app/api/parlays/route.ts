@@ -1,7 +1,7 @@
 import {competitionWeek} from '@/lib/weekly';
 import {preferSpread} from '@/lib/selection-rules';
 import csv from '@/ml/data/processed/nba_prop_predictions.csv?raw';
-import {parseModelProps,matchModelGame} from '@/lib/model-props';
+import {parseModelProps,matchModelGame,isModelMarket,type ModelMarket} from '@/lib/model-props';
 import {playerBoard} from '@/lib/bdl';
 import {marketKey} from '@/lib/slip';
 import {db,user,state,sameOrigin} from '@/lib/store';
@@ -13,7 +13,7 @@ export async function POST(request:Request){
  try{
   const owner=await user();const b:any=await request.json();
   if(!['live'].includes(b.mode)||typeof b.id!=='string'||!/^[\w-]{16,64}$/.test(b.id)||typeof b.stake!=='number'||!Number.isFinite(b.stake)||b.stake<1||Math.abs(b.stake*100-Math.round(b.stake*100))>0.00001)return Response.json({error:'Enter a valid paper stake of at least 1 point with at most two decimals.'},{status:400});
-  if(!Array.isArray(b.legs)||b.legs.length<2||b.legs.length>6||b.legs.some((l:any)=>!l||typeof l.gameId!=='string'||!(l.kind==='model'?['pts','pr','pra']:l.kind==='player'?['points','assists','rebounds']:['moneyline','spread','total']).includes(l.market)||l.kind!=null&&!['model','player'].includes(l.kind)||l.kind&&!Number.isSafeInteger(l.playerId)||![0,1].includes(l.side)))return Response.json({error:'Choose 2–6 valid legs for your parlay.'},{status:400});
+  if(!Array.isArray(b.legs)||b.legs.length<2||b.legs.length>6||b.legs.some((l:any)=>!l||typeof l.gameId!=='string'||!(l.kind==='model'?isModelMarket(l.market):(l.kind==='player'?['points','assists','rebounds']:['moneyline','spread','total']).includes(l.market))||l.kind!=null&&!['model','player'].includes(l.kind)||l.kind&&!Number.isSafeInteger(l.playerId)||![0,1].includes(l.side)))return Response.json({error:'Choose 2–6 valid legs for your parlay.'},{status:400});
   if(new Set(b.legs.map(marketKey)).size!==b.legs.length)return Response.json({error:'Choose only one side of each player prop or game market. Over and Under of the same prop cannot be combined.'},{status:400});
   if(preferSpread(b.legs).length!==b.legs.length)return Response.json({error:'Keep only the spread for a team; its moneyline and spread cannot be combined.'},{status:400});
   const prior=await db().prepare('SELECT id,mode,market FROM picks WHERE id=? AND owner=?').bind(b.id,owner).first<any>();
@@ -24,7 +24,7 @@ export async function POST(request:Request){
    if(!g||b.mode==='live'&&(!g.start||Date.parse(g.start)<=Date.now()||!g.fetchedAt||Date.now()-Date.parse(g.fetchedAt)>120000))return Response.json({error:'A leg is locked or no longer available. Refresh the board and replace it.'},{status:409});
    let q:{label:string;odds:number;point:number|null};let playerProp:any;let source=g.source??'ESPN';
    if(leg.kind==='model'){
-    const p=matchModelGame(parseModelProps(csv).players,g).find(p=>p.playerId===leg.playerId);const v=p?.markets[leg.market as 'pts'|'pr'|'pra'];
+    const p=matchModelGame(parseModelProps(csv).players,g).find(p=>p.playerId===leg.playerId);const v=p?.markets[leg.market as ModelMarket];
     if(!p||!v)return Response.json({error:'A model prop is no longer available.'},{status:409});
     q={label:`${p.name} · ${leg.side===0?'Over':'Under'} ${v.line} ${leg.market.toUpperCase()}`,odds:-110,point:v.line};source='CSV model line · Courtside paper odds -110';
     playerProp={kind:'model',eventId:g.id,playerId:p.playerId,providerGameId:p.gameId,name:p.name,home:p.home,market:leg.market,line:v.line,projection:v.projection,overProbability:v.over,underProbability:v.under};

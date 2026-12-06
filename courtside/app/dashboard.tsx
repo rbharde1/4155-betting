@@ -61,7 +61,7 @@ export default function Dashboard(){
  const amount=Number(stake),validStake=Number.isFinite(amount)&&amount>=1&&amount<=record.balance&&Math.abs(amount*100-Math.round(amount*100))<.00001;
  const stale=!fetchedAt||now-Date.parse(fetchedAt)>120000;
  const parlayLocked=legs.some(l=>!l.game.start||Date.parse(l.game.start)<=now);
- const parlayIssue=parlayLocked?'A game started. Remove its pick to continue.':stale?'Refresh to retrieve available lines.':!validStake?'Enter at least 1 point within your weekly balance.':'';
+ const parlayIssue=parlayLocked?'A game started. Remove its pick to continue.':stale?'Refresh to retrieve available lines.':!recordReady?'Your weekly balance is unavailable. Retry loading your account before submitting.':!validStake?'Enter at least 1 point within your weekly balance.':'';
  async function submitParlay(){if(saving||!legs.length||!validStake||parlayLocked||stale||!recordReady)return;setSaving(true);try{
   const l=legs[0],q=selectionQuote(l);let url='/api/parlays';let body:any={id:parlayId,mode,stake:amount,legs:legs.map(ticketLeg)};
   if(legs.length===1){url=l.kind==='model'?'/api/model-props':l.kind==='player'?'/api/player-props':'/api/picks';body={id:parlayId,mode,stake:amount,gameId:l.game.id,market:l.market,side:l.side,odds:q.odds,point:q.point,line:q.point,playerId:l.playerId,propId:l.propId};}

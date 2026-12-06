@@ -1,5 +1,13 @@
 import type {ModelMarket} from './model-props';
 export type ModelTicket={kind:'model';eventId:string;playerId:number;providerGameId:number;name:string;home:boolean;market:ModelMarket;line:number;projection:number;overProbability:number;underProbability:number};
+const statsByMarket:Record<ModelMarket,string[]> = {
+ pts:['PTS'],
+ pr:['PTS','REB'],
+ pra:['PTS','REB','AST'],
+ reb:['REB'],
+ ast:['AST'],
+ stl:['STL'],
+};
 const normalize=(name:string)=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function gradeModelTicket(data:any,ticket:ModelTicket,side:number){
  const c=data.header?.competitions?.[0];if(!c||String(c.id)!==ticket.eventId)return null;
@@ -11,7 +19,7 @@ export function gradeModelTicket(data:any,ticket:ModelTicket,side:number){
  if(matches.length!==1)return null;const {a,labels}=matches[0];
  if(a.didNotPlay===true)return {result:'void',score:'Did not play'};
  if(!Array.isArray(labels)||!Array.isArray(a.stats))return null;
- const required=ticket.market==='pts'?['PTS']:ticket.market==='pr'?['PTS','REB']:['PTS','REB','AST'];
+ const required=statsByMarket[ticket.market];
  const values=required.map(k=>{const raw=a.stats[labels.indexOf(k)];return typeof raw==='string'&&/^\d+$/.test(raw)?Number(raw):NaN});
  if(!values.every(Number.isInteger))return null;
  const value=values.reduce((s:number,n:number)=>s+n,0);

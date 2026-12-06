@@ -3,7 +3,7 @@ import csv from '@/ml/data/processed/nba_prop_predictions.csv?raw';
 import {parseModelProps,matchModelGame} from '@/lib/model-props';
 import {db,user,state,sameOrigin} from '@/lib/store';
 import {profit} from '@/lib/basketball';
-import {modelMarkets,type ModelMarket} from '@/lib/model-props';
+import {isModelMarket} from '@/lib/model-props';
 import {liveBoard} from '@/lib/espn';
 export const dynamic='force-dynamic';
 let parsed:ReturnType<typeof parseModelProps>|undefined;
@@ -21,12 +21,13 @@ export async function POST(request:Request){
  if(!sameOrigin(request))return Response.json({error:'Invalid request origin.'},{status:403});
  try{
  const owner=await user();const b:any=await request.json();
- if(b.mode!=='live'||!['pts','pr','pra'].includes(b.market)||![0,1].includes(b.side)||typeof b.id!=='string'||!/^[\w-]{16,64}$/.test(b.id)||typeof b.stake!=='number'||!Number.isFinite(b.stake)||b.stake<1||Math.abs(b.stake*100-Math.round(b.stake*100))>0.00001)return Response.json({error:'Choose a valid market and a stake of at least 1 point, with at most two decimals.'},{status:400});
+ const market:unknown=b.market;
+ if(b.mode!=='live'||!isModelMarket(market)||![0,1].includes(b.side)||typeof b.id!=='string'||!/^[\w-]{16,64}$/.test(b.id)||typeof b.stake!=='number'||!Number.isFinite(b.stake)||b.stake<1||Math.abs(b.stake*100-Math.round(b.stake*100))>0.00001)return Response.json({error:'Choose a valid market and a stake of at least 1 point, with at most two decimals.'},{status:400});
  const prior=await db().prepare('SELECT id FROM picks WHERE id=? AND owner=? AND mode=?').bind(b.id,owner,'live').first();if(prior)return Response.json(await state('live',owner));
  const game=(await liveBoard()).games.find(g=>g.id===b.gameId);
  if(!game?.start||!Number.isFinite(Date.parse(game.start))||Date.parse(game.start)<=Date.now())return Response.json({error:'This game is no longer open for pregame picks.'},{status:409});
  parsed??=parseModelProps(csv);const player=matchModelGame(parsed.players,game).find(p=>p.playerId===b.playerId);
- const market=b.market as ModelMarket;const prediction=player?.markets[market];
+ const prediction=player?.markets[market];
  if(!player||!prediction||prediction.line!==b.line||b.odds!==-110)return Response.json({error:'The generated line changed or is unavailable. Refresh and select it again.'},{status:409});
  const now=new Date().toISOString(),stake=Math.round(b.stake*100);
  const snapshot={kind:'model',eventId:game.id,playerId:player.playerId,providerGameId:player.gameId,name:player.name,home:player.home,market,line:prediction.line,projection:prediction.projection,overProbability:prediction.over,underProbability:prediction.under};

@@ -109,7 +109,7 @@
 .player-props-dialog { width: calc(100vw - 24px); max-width: 760px !important; max-height: 90dvh; overflow-y: auto; background: #141b19; color: #edf2ef; border: 1px solid #34443c; padding: 24px; }
 .player-props-dialog [data-slot="dialog-title"] { font-size: 28px; }
 .prop-tabs { width: 100%; }
-.prop-tabs button { flex: 1; }
+.prop-tabs button { flex: 1; min-width: 0; padding-inline: 4px; }
 .prop-source { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: #a0afa6; }
 .prop-row { display: grid; grid-template-columns: minmax(0,1fr) 92px 92px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2b3730; }
 .prop-row strong { display: block; font-size: 14px; }
